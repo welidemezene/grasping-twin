@@ -27,3 +27,13 @@ plt.savefig('week7/lag.png')
 print('saved')
 
 
+for k in range(6):
+    total = 0
+    for t in range(k,len(commands)):
+        diff = actual[t]-commands[t-k]
+        total = total+ diff * diff
+
+    print(k, total/(len(commands) - k))
+
+    
+
