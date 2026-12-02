@@ -33,7 +33,7 @@ Needed `uv pip install 'lerobot[diffusion]==0.6.1'` (adds `diffusers`; LeRobot a
 2. [ ] Exam: `bash week9/eval.sh` (3 seeds × 100, ~2.2 h)
 3. [ ] Count failure stages: `python3 week8/tools/count_failures.py ~/diff_runs/eval/*/eval_info.json`
 4. [ ] Watch failures; compare with ACT's (mostly carry)
-5. [ ] Result + verdict vs 93%, in my own words
+5. [x] Result + verdict vs 93%, in my own words
 6. [ ] Next action + what I can now do unaided
 
 
@@ -124,7 +124,11 @@ For comparison, ACT scored 79.5% at its default and 87.7% tuned.
 
 My guess is that the missing parts are observation and data. I don't think we need more changes to the batch size. I would like to test with more demos on carrying and grasping, with a clearer observation, and then train for a short time.
 
-## Where to resume (2026-11-13, night)
+## Verdict (2026-12-02)
 
-- **Next action:** watch seed 3000 episodes 4, 8 and 9 in round 1 (`~/diff_runs/eval/seed3000/videos/aloha_0/`) and round 3 (`~/diff_runs/eval_b24_seed0/seed3000/videos/aloha_0/`) and add what I saw to answer 4. Then decide: a second training seed for batch 24, or close week 9.
-- **What I can do unaided now:** I understand the key training words (batch, step, epoch, training seed vs eval seed) well enough to use them, with a search for details. Not yet tested without notes.
+**Diffusion does not beat ACT.** The original gate (≥93%) failed: Diffusion's best was 81.7% (batch 24, execute 32). Against tuned ACT (87.7%) the gap of 6 points is inside the noise of about ±7.5 for two 300-episode exams, so neither is shown to be better. Against ACT at its default (79.5%) the gap is also inside the noise. Reach failures were 20 at batch 24, not clearly better, so the idea that Diffusion handles "many ways" better is not supported by this experiment. Limit: one training seed, and both methods were tested on the same task and the same human demos.
+
+## Where to resume (2026-12-02)
+
+- **Next action:** read the LeRobot SO-101 page (https://huggingface.co/docs/lerobot/so101) and write 6 lines in my own words: ports, motor IDs, calibrate, teleop, record, train/eval, and what each step produces. Also find out what blocked the arm shipment, and ask at ASTU whether an arm can be borrowed.
+- **What I can do unaided now:** I can watch an eval video and describe the failure in plain words, and I measured the gripper lag in my own code (best shift 4 frames, about 0.13 s, episode 0 only). I cannot yet go from a failure to a test that separates two causes without help.
