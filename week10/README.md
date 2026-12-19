@@ -1,0 +1,36 @@
+# Week 10: a small vision policy from scratch, H=1 vs H=32
+
+## Question
+Does H=32 beat H=1 for a small policy I built myself? The two differ only in how often the robot looks at the camera during an episode.
+
+## What I build
+Eyes → pointer → brain → hands:
+
+1. **ResNet18, frozen** (the eyes): camera image → feature maps. It is already trained on millions of photos. With only 50 demos, training it too would overfit.
+2. **SpatialSoftmax** (the pointer): each feature map → one (x, y) point.
+3. **MLP** (the brain): the points + the robot's 14 joint positions → H × 14 numbers.
+4. **Output** (the hands): shape `[H, 14]`, H steps of 14 joint targets (2 arms × (6 joints + 1 gripper)).
+
+## The one variable: chunk size H
+Not the H in `[B, C, H, W]`, which is image height.
+
+| | looks at the camera | looks per 400-step episode | danger |
+|---|---|---|---|
+| H=1 | every step (every 0.02 s) | 400 | compounding error: small errors pile up |
+| H=32 | every 32 steps (0.64 s) | 13 | blindness: between looks it keeps executing the old plan |
+
+Everything else stays the same: the 50 human demos (ALOHA transfer cube), the model, the number of training steps, the seeds.
+
+## The exam
+3 seeds × 100 episodes per H = 300 episodes each. A seed fixes the randomness of training (starting weights, demo order). I train 3 times and take the average, so one lucky or unlucky run cannot decide the result.
+
+## Pass number (fixed before building)
+- **Gap: H=32 must beat H=1 by at least 10 points.** A gap under about 8 points could be luck: over 300 episodes the noise of one rate is about 2.9 points, the noise of a difference is about 4.1, and 2 × 4.1 ≈ 8.2. Week 9 measured ±7.5 in practice.
+- **Floor: at least one H must reach 20%.** Below that the model itself is broken, and there are too few successes to see a 10-point difference.
+
+What each result will mean, written before the run:
+
+- H=32 ahead by 10 or more → chunking helps: smooth plans beat compounding error.
+- H=1 ahead by 10 or more → blindness hurts this model more than compounding error does.
+- Gap under 10 → no proven difference.
+- Both under 20% → the model fails first; fix it before comparing H.
