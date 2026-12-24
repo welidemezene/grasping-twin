@@ -15,4 +15,34 @@ class SpatialSoftmax(nn.Module):
 
         # 3. Flatten to 1D lists of length H*W and register as buffers (moves to GPU automatically, not trained)
         self.register_buffer("pos_x", grid_x.reshape(-1))  # shape: [H * W]
+        
         self.register_buffer("pos_y", grid_y.reshape(-1))  # shape: [H * W]
+    
+    
+    def forward(self, features):
+        B, C, H, W = features.shape
+
+        flat = features.reshape(B,C,H*W)
+
+        votes = torch.softmax(flat, dim=-1)
+
+        x = (votes * self.pos_x).sum(dim=-1)
+
+        y = (votes * self.pos_y).sum(dim=-1)
+
+        points = torch.stack([x,y], dim=-1)
+        return points.reshape(B, C * 2)
+
+
+
+if __name__ == "__main__":
+    finder = SpatialSoftmax(3, 3)
+    picture = torch.zeros(1, 1, 3, 3)
+    picture[0, 0, 0, 2] = 10.0
+    print(finder(picture))
+
+    picture = torch.zeros(1,1,3,3)
+    print(finder(picture))
+    picture = torch.zeros(2,4,3,3)
+    print(finder(picture))
+    print(finder(picture).shape)
