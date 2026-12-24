@@ -34,3 +34,10 @@ What each result will mean, written before the run:
 - H=1 ahead by 10 or more → blindness hurts this model more than compounding error does.
 - Gap under 10 → no proven difference.
 - Both under 20% → the model fails first; fix it before comparing H.
+
+## Progress log
+
+**2026-12-24.** SpatialSoftmax `forward()` written and tested (3 tests: bright top-right → (0.9996, −0.9996); dark picture → (0, 0); 2 images × 4 maps → shape [2, 8]).
+
+- **Next action:** decide whether to add a trainable 1×1 conv before SpatialSoftmax (frozen ResNet + a pointer with no weights means the keypoints cannot learn), write that decision under "What I build", then start the MLP brain that takes `[B, C*2]` and returns `[B, H*14]`.
+- **What I can now do unaided:** explain the job of each step of `forward()` in plain words (flatten, softmax, multiply by the ruler and sum, stack, reshape), and read a traceback from the bottom to find the broken line. Not yet automatic: saying the shape after each step.
