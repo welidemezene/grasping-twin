@@ -4,12 +4,17 @@
 Does H=32 beat H=1 for a small policy I built myself? The two differ only in how often the robot looks at the camera during an episode.
 
 ## What I build
-Eyes → pointer → brain → hands:
+Eyes → knobs → pointer → brain → hands:
 
-1. **ResNet18, frozen** (the eyes): camera image → feature maps. It is already trained on millions of photos. With only 50 demos, training it too would overfit.
-2. **SpatialSoftmax** (the pointer): each feature map → one (x, y) point.
-3. **MLP** (the brain): the points + the robot's 14 joint positions → H × 14 numbers.
-4. **Output** (the hands): shape `[H, 14]`, H steps of 14 joint targets (2 arms × (6 joints + 1 gripper)).
+1. **ResNet18, frozen** (the eyes): camera image → 512 feature maps. It is already trained on millions of photos. With only 50 demos, training it too would overfit.
+2. **1×1 conv, trained** (the knobs): 512 maps → 32 maps.
+3. **SpatialSoftmax** (the pointer): each of the 32 maps → one (x, y) point.
+4. **MLP** (the brain): the points + the robot's 14 joint positions → H × 14 numbers.
+5. **Output** (the hands): shape `[H, 14]`, H steps of 14 joint targets (2 arms × (6 joints + 1 gripper)).
+
+Why the 1×1 conv (decided 2026-12-25):
+- **Problem:** ResNet is frozen and SpatialSoftmax has no weights, so nothing in the vision pipeline can learn what to look at on the table.
+- **Fix:** I add a 1×1 conv (512 → 32 maps) between them. Training adjusts those 1×1 conv weights (knobs) to combine the 512 maps into 32 focused maps, so the keypoints learn to follow the cube.
 
 ## The one variable: chunk size H
 Not the H in `[B, C, H, W]`, which is image height.
@@ -41,3 +46,8 @@ What each result will mean, written before the run:
 
 - **Next action:** decide whether to add a trainable 1×1 conv before SpatialSoftmax (frozen ResNet + a pointer with no weights means the keypoints cannot learn), write that decision under "What I build", then start the MLP brain that takes `[B, C*2]` and returns `[B, H*14]`.
 - **What I can now do unaided:** explain the job of each step of `forward()` in plain words (flatten, softmax, multiply by the ruler and sum, stack, reshape), and read a traceback from the bottom to find the broken line. Not yet automatic: saying the shape after each step.
+
+**2026-12-25.** Decided to add a trainable 1×1 conv before SpatialSoftmax (see "What I build"). Tested the idea by hand with my own SpatialSoftmax: mixing 3 maps with the recipe (0, 1, 0) pointed at the gripper (−1, −1); (1, 0, 0) pointed at the cube (+1, −1).
+
+- **Next action:** start the MLP brain: input `[B, 64 + 14]` (32 points + 14 joint angles), output `[B, H*14]`, reshaped to `[B, H, 14]`. First test: random input → shape `[2, 32, 14]` for H = 32.
+- **What I can now do unaided:** explain why the policy needs a 1×1 conv (frozen eyes + a pointer with no weights = nothing can learn where to look) and read a ResNet output shape `[1, 512, 15, 20]` as batch, maps, rows, columns. Not yet automatic: the shape table of `forward()` (missed in closed-book recall today).
